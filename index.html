@@ -1,0 +1,1114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DexTacMimic: Toward Long-Horizon Dexterous Manipulation via Touch World Modeling</title>
+<meta name="description" content="DexTacMimic decouples hierarchical contact world modeling from closed-loop action execution for long-horizon dexterous manipulation across MuJoCo and SAPIEN.">
+<meta property="og:title" content="DexTacMimic">
+<meta property="og:description" content="Toward Long-Horizon Dexterous Manipulation via Touch World Modeling">
+<meta property="og:image" content="assets/images/teaser.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232575e6'/%3E%3Cstop offset='1' stop-color='%2356b4ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='40' height='40' rx='11' fill='url(%23g)'/%3E%3Ccircle cx='20' cy='20' r='13' fill='none' stroke='%23ffffff' stroke-opacity='.32' stroke-width='1.8' stroke-dasharray='3 3'/%3E%3Ccircle cx='20' cy='20' r='8.2' fill='none' stroke='%23ffffff' stroke-opacity='.82' stroke-width='2'/%3E%3Ccircle cx='20' cy='20' r='3.6' fill='%23bae6fd'/%3E%3Ccircle cx='12' cy='12' r='1.7' fill='%23ffffff'/%3E%3Ccircle cx='28' cy='12' r='1.7' fill='%23ffffff'/%3E%3Ccircle cx='12' cy='28' r='1.7' fill='%23ffffff'/%3E%3Ccircle cx='28' cy='28' r='1.7' fill='%23ffffff'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#ffffff;
+  --panel:#f4f8fe;
+  --ink:#13233a;
+  --sub:#556b85;
+  --line:#d8e6f8;
+  --accent:#2b7de9;
+  --accent-light:#56b4ff;
+  --accent-dark:#1b5fc0;
+  --accent-soft:#eaf3ff;
+  --amber:#f59e0b;
+  --warn:#e05a62;
+  --purple:#7c6cf0;
+  --sans:-apple-system,"SF Pro Text","Helvetica Neue","Segoe UI",Arial,sans-serif;
+  --mono:"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:16.5px/1.62 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.wide{width:min(1200px,100% - 48px);margin:0 auto}
+.text{width:min(820px,100% - 48px);margin:0 auto}
+p{text-wrap:pretty}
+
+/* Minimal sticky navigation */
+.nav{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(216,230,248,.85)}
+.nav-in{width:min(1200px,100% - 48px);margin:0 auto;height:52px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.nav-brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:600;font-size:15.5px;letter-spacing:-.01em}
+.nav-brand svg{width:25px;height:25px}
+.nav-links{display:flex;align-items:center;gap:22px;font-size:14px}
+.nav-links a{color:var(--sub);text-decoration:none;font-weight:500;transition:color .15s}
+.nav-links a:hover{color:var(--accent)}
+
+/* Hero with cool light-blue ambient wash */
+.hero-band{background:radial-gradient(960px 420px at 50% 0%,#e6f2ff 0%,#f2f8ff 54%,#f4f8fe 100%);border-bottom:1px solid var(--line)}
+.top{padding:46px 0 24px;text-align:center}
+h1{display:flex;align-items:center;justify-content:center;gap:15px;font-size:52px;line-height:1.08;font-weight:700;letter-spacing:-.025em;color:var(--ink)}
+h1 svg{width:52px;height:52px;flex:none;filter:drop-shadow(0 8px 18px rgba(43,125,233,.24))}
+h2{font-size:28px;line-height:1.2;font-weight:650;letter-spacing:-.015em;text-wrap:balance}
+h3{font-size:19px;line-height:1.3;font-weight:600}
+.top .title{margin:14px auto 18px;max-width:27em;font-size:25px;line-height:1.32;font-weight:500;letter-spacing:-.012em;text-wrap:balance;color:#1d3554}
+.top .title em{font-style:normal;color:var(--accent);font-weight:600}
+.authors{font-size:17px;line-height:1.75;max-width:740px;margin:0 auto}
+.authors span{white-space:nowrap}
+.affil{color:var(--sub);font-size:15px;margin-top:6px;display:flex;justify-content:center;gap:6px 20px;flex-wrap:wrap}
+.links{display:flex;justify-content:center;gap:10px;margin-top:22px;flex-wrap:wrap}
+.button,.bar button{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 17px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:500 14.5px var(--sans);text-decoration:none;cursor:pointer;transition:all .15s}
+.button:hover,.bar button:hover{border-color:var(--accent-light);color:var(--accent)}
+.button.main,.bar button.active{background:linear-gradient(135deg,#2b7de9,#49a3f8);border-color:transparent;color:#fff;box-shadow:0 6px 16px -6px rgba(43,125,233,.42)}
+.button.main:hover,.bar button.active:hover{background:linear-gradient(135deg,#1f6cd4,#2b7de9);color:#fff}
+.button svg{width:15px;height:15px;flex:none}
+
+/* Compact 3-Metric Strip */
+.metrics{width:min(1000px,100% - 48px);margin:14px auto 22px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.metric-card{background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:13px;padding:14px 18px;text-align:left}
+.metric-card .val{font-size:25px;font-weight:700;letter-spacing:-.02em;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1.15}
+.metric-card .lbl{display:block;font-size:13.5px;font-weight:600;color:var(--ink);margin-top:2px}
+.metric-card .sub{display:block;font-size:12.5px;color:var(--sub);margin-top:2px;line-height:1.38}
+
+/* Bands */
+.band{padding:60px 0}
+.tint{background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.tint pre{background:#fff}
+.tint figure img.blend{mix-blend-mode:multiply}
+[id]{scroll-margin-top:66px}
+
+/* Teaser with horizontal scan-line reveal */
+.teaser{width:min(1000px,100% - 48px);margin:0 auto;padding-bottom:48px}
+.teaser .film{position:relative;border-radius:16px;overflow:hidden;background:#fff;border:1px solid var(--line);box-shadow:0 16px 38px -26px rgba(19,35,58,.22)}
+.teaser img{display:block;width:100%;height:auto}
+.veil{position:absolute;left:0;top:0;width:100%;height:52.4%;overflow:hidden;pointer-events:none}
+.veil i{position:absolute;inset:0 0 0 -110px;background:linear-gradient(90deg,transparent,#fff 110px)}
+.veil i::before{content:"";position:absolute;left:54px;top:0;bottom:0;width:2px;background:var(--accent-light);box-shadow:0 0 10px rgba(86,180,255,.7)}
+.play .veil i{animation:sweep 4.2s .35s cubic-bezier(.22,.61,.36,1) forwards}
+@keyframes sweep{to{transform:translateX(115%)}}
+@media(prefers-reduced-motion:reduce){.veil{display:none}html{scroll-behavior:auto}}
+
+.demo p{margin-top:6px;color:var(--sub)}
+.bar{display:flex;align-items:flex-end;justify-content:space-between;gap:14px 24px;margin-bottom:18px;flex-wrap:wrap}
+.tools{display:flex;gap:7px;flex-wrap:wrap}
+.bar button{height:36px;padding:0 13px;font-size:13.5px}
+
+/* Band 1: Closed-Loop Rollout Stage */
+.stage{position:relative;border-radius:18px;overflow:hidden;background:#0d1726;border:1px solid var(--line);box-shadow:0 16px 36px -26px rgba(19,35,58,.28)}
+.stage-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:#132238;border-bottom:1px solid rgba(148,197,255,.12);color:#e6f0fc;flex-wrap:wrap}
+.stage-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.pill.cond{background:rgba(86,180,255,.18);color:#93d5ff}
+.pill.ok{background:rgba(56,189,248,.22);color:#bae6fd}
+.stage-ctrls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.stage-ctrls button{height:30px;padding:0 11px;border-radius:8px;border:1px solid rgba(148,197,255,.18);background:rgba(255,255,255,.06);color:#e6f0fc;font:500 12.5px var(--sans);cursor:pointer;transition:all .15s}
+.stage-ctrls button:hover{background:rgba(86,180,255,.18)}
+.stage-ctrls button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.stage-body{background:#09111d;display:flex;align-items:center;justify-content:center;min-height:400px;max-height:520px}
+.stage-body video{display:block;width:100%;max-height:510px;object-fit:contain;background:#09111d}
+.stage-foot{padding:12px 18px;background:#132238;color:#9eb6d4;font-size:13.5px}
+.stage-foot strong{color:#f0f6ff;font-weight:600}
+
+/* Band 2: Interactive Touch World Model Inspector */
+.twm-shell{background:#fff;border-radius:18px;border:1px solid var(--line);overflow:hidden;box-shadow:0 14px 34px -26px rgba(27,95,192,.18)}
+.hier-strip{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line);background:#f8fbff}
+.hier-node{padding:11px 16px;border-right:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hier-node:last-child{border-right:0}
+.hier-node .tag{font:700 11px var(--mono);color:var(--accent-dark);background:var(--accent-soft);padding:2px 7px;border-radius:6px}
+.hier-node .name{font-size:13px;font-weight:600;color:var(--ink)}
+.hier-node .live-val{font:600 12px var(--mono);color:var(--sub);font-variant-numeric:tabular-nums;text-align:right}
+
+.twm-grid{display:grid;grid-template-columns:330px minmax(0,1fr);min-height:452px}
+.twm-side{padding:18px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:12px;background:#fafcff}
+.twm-status{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cam-badge{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:600;font-family:var(--mono)}
+.cam-badge.live{background:var(--accent-soft);color:var(--accent-dark)}
+.cam-badge.occ{background:#13233a;color:#93d5ff}
+.cam-dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.step-readout{font:600 12.5px var(--mono);color:var(--sub);font-variant-numeric:tabular-nums}
+
+.hands-card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:12px}
+.hands-title{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--sub);margin-bottom:8px}
+.gel-pair{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.gel-box{background:#0f1c2e;border-radius:11px;padding:7px;border:1px solid #223b5e}
+.gel-box svg{display:block;width:100%;height:auto}
+.gel-cap{display:flex;justify-content:space-between;margin-top:4px;font:600 10.5px var(--mono);color:#93c5fd;font-variant-numeric:tabular-nums}
+
+.gate-row{margin-top:9px}
+.gate-head{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-bottom:4px;font-variant-numeric:tabular-nums}
+.meter{height:6px;border-radius:999px;background:#e5effb;overflow:hidden}
+.meter > i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#2b7de9,#56b4ff);width:0%;transition:width .06s linear}
+.meter.slip > i{background:linear-gradient(90deg,#f59e0b,#fbbf24)}
+
+.belief-card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.belief-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px}
+.stage-pills{display:flex;gap:4px}
+.sp{padding:2px 7px;border-radius:5px;font:600 11px var(--mono);background:#eef4fc;color:var(--sub)}
+.sp.gt{outline:2px solid var(--ink);outline-offset:-1px}
+.sp.ok{background:var(--accent);color:#fff}
+.sp.bad{background:var(--warn);color:#fff}
+.acc-strip{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:6px;border-top:1px solid var(--line)}
+.acc-box{background:var(--panel);border-radius:8px;padding:6px 9px;font-size:11px;color:var(--sub)}
+.acc-box b{display:block;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
+.acc-box.win{background:var(--accent-soft)}
+.acc-box.win b{color:var(--accent-dark)}
+
+.twm-main{padding:16px 20px 14px;display:flex;flex-direction:column;gap:11px}
+.plot-label{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:600;color:var(--ink);margin-bottom:4px;gap:8px;flex-wrap:wrap}
+.plot-label span{font-weight:400;color:var(--sub);font-family:var(--mono);font-size:11.5px;font-variant-numeric:tabular-nums}
+.plot-wrap canvas{display:block;width:100%;height:166px;border-radius:11px;background:#fafcff;border:1px solid var(--line);cursor:ew-resize}
+.scrub-bar{display:flex;align-items:center;gap:10px;padding-top:2px;flex-wrap:wrap}
+.scrub-bar input[type=range]{flex:1;min-width:160px;accent-color:var(--accent);cursor:pointer}
+.jump-btns{display:flex;gap:6px;flex-wrap:wrap}
+.jump-btns button{height:28px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);font:500 12px var(--sans);cursor:pointer}
+.jump-btns button:hover{border-color:var(--accent-light);color:var(--accent)}
+
+.key{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:13px;font-size:13.5px;color:var(--sub)}
+.key span{display:flex;align-items:center;gap:8px}
+.key svg{width:26px;height:10px;flex:none}
+
+section.text p{margin-top:14px}
+figure.wide-fig{width:min(1120px,100% - 48px);margin:32px auto 0}
+figure.wide-fig img{display:block;width:100%;height:auto;border-radius:12px}
+figure img{display:block;width:100%;height:auto}
+figcaption,caption{font-size:14.5px;line-height:1.5;color:var(--sub)}
+figcaption{max-width:840px;margin:14px auto 0}
+.teaser figcaption{text-align:center}
+
+/* Clean Compact Results Grid */
+.main-results{margin-top:26px}
+.table-scroll{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.table-scroll table th,.table-scroll table td{white-space:nowrap;padding:9px 0 9px 14px}
+.table-scroll table th:first-child,.table-scroll table td:first-child{padding-left:0}
+.results-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:38px;align-items:start;margin-top:34px}
+.tab-row{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.tab-row button{height:34px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:500 13.5px var(--sans);cursor:pointer;transition:all .15s}
+.tab-row button:hover{border-color:var(--accent-light);color:var(--accent)}
+.tab-row button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+table+table{margin-top:30px}
+caption{text-align:left;padding-bottom:8px;font-weight:600;color:var(--ink)}
+caption small{display:block;font-weight:400;color:var(--sub);font-size:12.5px;margin-top:2px}
+th{font-weight:500;color:var(--sub);font-size:12.5px}
+th,td{padding:8px 0 8px 10px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{padding-left:0;text-align:left}
+tr.mean-row td{border-top:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);font-weight:600;background:#f2f8ff}
+td b{font-weight:700;color:var(--accent-dark)}
+.subhead{font-size:21px;font-weight:650;letter-spacing:-.012em;margin-top:48px}
+
+.bib-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.copy-btn{height:35px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:500 13.5px var(--sans);cursor:pointer}
+.copy-btn:hover{border-color:var(--accent-light);color:var(--accent)}
+pre{margin-top:14px;padding:18px 22px;border-radius:12px;background:#fff;font:13.5px/1.6 var(--mono);overflow-x:auto;border:1px solid var(--line)}
+footer{padding:20px 0 44px;font-size:14px;color:var(--sub);background:var(--panel)}
+sup{line-height:0}
+
+@media(max-width:980px){
+  .metrics,.hier-strip,.twm-grid,.results-grid{grid-template-columns:1fr}
+  .hier-node{border-right:0;border-bottom:1px solid var(--line)}
+  .hier-node:last-child{border-bottom:0}
+  .twm-side{border-right:0;border-bottom:1px solid var(--line)}
+}
+@media(max-width:640px){
+  .nav-links{display:none}
+  .wide,.text,.teaser,.metrics,figure.wide-fig{width:calc(100% - 32px)}
+  .top{padding:34px 0 20px}
+  h1{font-size:36px;gap:11px}
+  h1 svg{width:38px;height:38px}
+  .top .title{font-size:20px}
+  h2{font-size:24px}
+  .band{padding:42px 0}
+  table{font-size:12.5px}
+  th,td{padding-left:6px}
+}
+</style>
+</head>
+<body>
+
+<nav class="nav" aria-label="Primary navigation">
+  <div class="nav-in">
+    <a class="nav-brand" href="#">
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <defs><linearGradient id="navG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2575e6"/><stop offset="1" stop-color="#56b4ff"/></linearGradient></defs>
+        <rect width="40" height="40" rx="11" fill="url(#navG)"/>
+        <circle cx="20" cy="20" r="13" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="1.8" stroke-dasharray="3 3"/>
+        <circle cx="20" cy="20" r="8.2" fill="none" stroke="#fff" stroke-opacity=".82" stroke-width="2"/>
+        <circle cx="20" cy="20" r="3.6" fill="#bae6fd"/>
+        <circle cx="12" cy="12" r="1.7" fill="#fff"/><circle cx="28" cy="12" r="1.7" fill="#fff"/>
+        <circle cx="12" cy="28" r="1.7" fill="#fff"/><circle cx="28" cy="28" r="1.7" fill="#fff"/>
+      </svg>
+      <span>DexTacMimic</span>
+    </a>
+    <div class="nav-links">
+      <a href="#rollouts">Rollouts</a>
+      <a href="#twm">Touch World Model</a>
+      <a href="#abstract">Abstract</a>
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+      <a href="#cite">BibTeX</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+
+<!-- ==================== HERO + SNAPSHOT + TEASER ==================== -->
+<div class="hero-band">
+<header class="top text">
+  <h1>
+    <svg viewBox="0 0 56 56" aria-hidden="true">
+      <defs>
+        <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#2068d8"/>
+          <stop offset="55%" stop-color="#358ef2"/>
+          <stop offset="100%" stop-color="#6ac5ff"/>
+        </linearGradient>
+      </defs>
+      <rect width="56" height="56" rx="15" fill="url(#brandGrad)"/>
+      <g fill="#ffffff" opacity="0.9">
+        <circle cx="15" cy="15" r="2.2"/><circle cx="28" cy="11.5" r="2.0"/><circle cx="41" cy="15" r="2.2"/>
+        <circle cx="11.5" cy="28" r="2.0"/><circle cx="44.5" cy="28" r="2.0"/>
+        <circle cx="15" cy="41" r="2.2"/><circle cx="28" cy="44.5" r="2.0"/><circle cx="41" cy="41" r="2.2"/>
+      </g>
+      <circle cx="28" cy="28" r="16.5" fill="none" stroke="#ffffff" stroke-opacity="0.34" stroke-width="1.8" stroke-dasharray="3.5 3.5"/>
+      <circle cx="28" cy="28" r="10.5" fill="none" stroke="#ffffff" stroke-opacity="0.86" stroke-width="2.2"/>
+      <circle cx="28" cy="28" r="4.8" fill="#bae6fd"/>
+      <circle cx="28" cy="28" r="2.3" fill="#ffffff"/>
+    </svg>DexTacMimic
+  </h1>
+  <p class="title">Toward Long-Horizon Dexterous Manipulation via <em>Touch World Modeling</em></p>
+  <p class="authors">
+    <span>Yibiao Hu<sup>1</sup></span>,
+    <span>Haoyu Zhao<sup>2,&#8225;</sup></span>,
+    <span>Xudong Wang<sup>2</sup></span>,
+    <span>Weiguang Zhao<sup>2</sup></span>,
+    <span>Xun Xu<sup>3</sup></span>,
+    <span>Ziyi Ye<sup>4</sup></span>,
+    <span>Hong Han<sup>1</sup></span>,
+    <span>Zuxuan Wu<sup>4</sup></span>,
+    <span>Shuicheng Yan<sup>2,&dagger;</sup></span>
+  </p>
+  <p class="affil">
+    <span><sup>1</sup>Xidian University</span>
+    <span><sup>2</sup>National University of Singapore</span>
+    <span><sup>3</sup>IAIC, A*STAR</span>
+    <span><sup>4</sup>Fudan University</span>
+  </p>
+  <div class="links">
+    <a class="button main" href="#rollouts">
+      <svg viewBox="0 0 20 20" fill="currentColor"><path d="M6.5 4.8a1 1 0 0 1 1.5-.86l7.8 5.2a1 1 0 0 1 0 1.72l-7.8 5.2A1 1 0 0 1 6.5 15.2V4.8Z"/></svg>
+      Rollouts
+    </a>
+    <a class="button" href="#twm">Interactive TWM</a>
+    <a class="button" href="https://arxiv.org/abs/2612.43260" target="_blank" rel="noopener">arXiv</a>
+    <a class="button" href="https://github.com/hybdxxw/DexTacMimic" target="_blank" rel="noopener">Code</a>
+    <a class="button" href="#cite">BibTeX</a>
+  </div>
+</header>
+
+<div class="metrics" aria-label="Key experimental highlights">
+  <div class="metric-card">
+    <span class="val">64.7%</span>
+    <span class="lbl">DexMimicGen (BC-RNN &middot; Occ.-Aug.)</span>
+    <span class="sub">Across 6 MuJoCo tasks vs. 59.7% BC-RNN (51.0% under occlusion; 55.0% vs. 51.9% zero-shot).</span>
+  </div>
+  <div class="metric-card">
+    <span class="val">72.0%</span>
+    <span class="lbl">DexArena Nominal (ACT &middot; Sharpa)</span>
+    <span class="sub">Across 6 SAPIEN tasks vs. 69.3% published ACT; 69.2% overall vs. 64.6% ACT and 61.2% vision-only.</span>
+  </div>
+  <div class="metric-card">
+    <span class="val">+18.0 pp</span>
+    <span class="lbl">Hierarchical Contact Abstraction</span>
+    <span class="sub">Removing hierarchy drops occlusion success from 72.0% to 54.0% (&minus;10.0 pp w/o gate, &minus;12.0 pp w/o <em>L</em><sub>1</sub> TWM).</span>
+  </div>
+</div>
+
+<figure class="teaser">
+  <div class="film" id="teaserFilm">
+    <img src="assets/images/teaser.png" alt="Time-lapse of DexTacMimic completing TwoArmLiftTray aligned with left-hand force, right-hand force, and shear, plus visuotactile and vision-only comparisons and robustness radar" width="2182" height="1306">
+    <div class="veil"><i></i></div>
+  </div>
+  <figcaption>
+    <strong>Long-horizon bimanual dexterous manipulation with DexTacMimic.</strong>
+    Time-lapse of <code>LiftTray</code> aligned with left-hand force, right-hand force, and shear, alongside paired comparisons under visual occlusion and friction shift and overall robustness across eight task settings.
+  </figcaption>
+</figure>
+</div>
+
+<!-- ==================== BAND 1: CLOSED-LOOP ROLLOUTS ==================== -->
+<div class="band">
+<section class="demo wide" id="rollouts">
+  <div class="bar">
+    <div>
+      <h2>Closed-loop rollouts under perturbation</h2>
+      <p>Side-by-side rollouts of BC-RNN, DexTacMimic-V, and DexTacMimic from identical initial states.</p>
+    </div>
+    <div class="tools" id="taskBtns">
+      <button class="active" data-task="cansort">CanSortRandom</button>
+      <button data-task="coffee">Coffee</button>
+      <button data-task="pouring">Pouring</button>
+      <button data-task="lifttray">LiftTray</button>
+      <button data-task="drawer">DrawerCleanup</button>
+      <button data-task="box">BoxCleanup</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="stage-head">
+      <div class="stage-meta">
+        <strong id="vidTitle">CanSortRandom &mdash; Mid-Air Bimanual Handover</strong>
+        <span class="pill cond" id="vidCond">Visual Occlusion</span>
+        <span class="pill ok" id="vidOutcome">DexTacMimic: Success</span>
+      </div>
+      <div class="stage-ctrls">
+        <button id="modeCompare" class="on">3-Way Comparison</button>
+        <button id="modeFocus">DexTacMimic + Touch</button>
+        <button data-rate="0.5">0.5&times;</button>
+        <button data-rate="1" class="on">1&times;</button>
+        <button data-rate="1.5">1.5&times;</button>
+        <button id="vidReplay">Replay</button>
+      </div>
+    </div>
+    <div class="stage-body">
+      <video id="rolloutVideo" controls autoplay muted loop playsinline preload="metadata">
+        <source src="assets/videos/cansort_compare.mp4" type="video/mp4">
+      </video>
+    </div>
+    <div class="stage-foot" id="vidCaption">
+      <strong>Highlight:</strong> Completes a mid-air right-to-left five-finger handover during visual occlusion and sorts the can into the target bin, while both vision-only baselines miss.
+    </div>
+  </div>
+
+  <div class="key">
+    <span><svg viewBox="0 0 26 10"><path d="M0 5h26" stroke="#2b7de9" stroke-width="3"/></svg>DexTacMimic (Ours)</span>
+    <span><svg viewBox="0 0 26 10"><path d="M0 5h26" stroke="#e05a62" stroke-width="2.4"/></svg>DexTacMimic-V (Vision-Only)</span>
+    <span><svg viewBox="0 0 26 10"><path d="M0 5h26" stroke="#7c6cf0" stroke-width="2.4"/></svg>BC-RNN</span>
+  </div>
+</section>
+</div>
+
+<!-- ==================== BAND 2: INTERACTIVE TOUCH WORLD MODEL ==================== -->
+<div class="band tint">
+<section class="demo wide" id="twm">
+  <div class="bar">
+    <div>
+      <h2>Inside the Hierarchical Touch World Model</h2>
+      <p>Scrub or play paired rollouts to see how 12-pad touch sustains <em>L</em><sub>2</sub> phase beliefs under visual occlusion and friction shift.</p>
+    </div>
+    <div class="tools" id="twmBtns">
+      <button class="active" data-trace="drawer">DrawerCleanup (Occlusion)</button>
+      <button data-trace="lifttray">LiftTray (Friction Shift)</button>
+      <button id="twmPlay">Pause</button>
+      <button id="twmReset">Reset</button>
+    </div>
+  </div>
+
+  <div class="twm-shell">
+    <div class="hier-strip">
+      <div class="hier-node">
+        <div><span class="tag">L1 &middot; Step</span><div class="name">Touch World Model</div></div>
+        <div class="live-val" id="l1Live">Gate 0.00 &middot; Shear 0.00</div>
+      </div>
+      <div class="hier-node">
+        <div><span class="tag">L2 &middot; Phase</span><div class="name">State Estimator</div></div>
+        <div class="live-val" id="l2Live">Stage S0 (Aligned)</div>
+      </div>
+      <div class="hier-node">
+        <div><span class="tag">L3 &middot; Task</span><div class="name">Subgoal Progress</div></div>
+        <div class="live-val" id="l3Live">Error 53.1 cm</div>
+      </div>
+    </div>
+
+    <div class="twm-grid">
+      <div class="twm-side">
+        <div class="twm-status">
+          <span class="cam-badge live" id="camBadge"><span class="cam-dot"></span>CAMERA LIVE</span>
+          <span class="step-readout" id="stepReadout">t = 0 / 501</span>
+        </div>
+
+        <div class="hands-card">
+          <div class="hands-title">
+            <span>12-Pad Bimanual Tactile Maps</span>
+            <span>6 pads / hand</span>
+          </div>
+          <div class="gel-pair">
+            <div class="gel-box">
+              <svg viewBox="0 0 110 112" aria-label="Left hand 6-pad tactile sensor">
+                <defs>
+                  <pattern id="gL" width="11" height="11" patternUnits="userSpaceOnUse"><circle cx="5.5" cy="5.5" r="1.1" fill="#27476e"/></pattern>
+                  <radialGradient id="glowL"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="45%" stop-color="#38bdf8" stop-opacity=".85"/><stop offset="100%" stop-color="#0f1c2e" stop-opacity="0"/></radialGradient>
+                </defs>
+                <rect x="2" y="2" width="106" height="108" rx="8" fill="url(#gL)"/>
+                <circle class="padL" cx="18" cy="28" r="13" fill="url(#glowL)" opacity="0.06"/>
+                <circle class="padL" cx="38" cy="18" r="14" fill="url(#glowL)" opacity="0.06"/>
+                <circle class="padL" cx="59" cy="16" r="14" fill="url(#glowL)" opacity="0.06"/>
+                <circle class="padL" cx="79" cy="23" r="14" fill="url(#glowL)" opacity="0.06"/>
+                <circle class="padL" cx="92" cy="54" r="15" fill="url(#glowL)" opacity="0.06"/>
+                <circle class="padL" cx="52" cy="74" r="28" fill="url(#glowL)" opacity="0.06"/>
+                <g fill="none" stroke="#60a5fa" stroke-opacity=".55" stroke-width="1">
+                  <circle cx="18" cy="28" r="6"/><circle cx="38" cy="18" r="6"/><circle cx="59" cy="16" r="6"/>
+                  <circle cx="79" cy="23" r="6"/><circle cx="92" cy="54" r="7"/><rect x="30" y="54" width="44" height="40" rx="14"/>
+                </g>
+              </svg>
+              <div class="gel-cap"><span>LEFT</span><span id="lVal">0.00</span></div>
+            </div>
+
+            <div class="gel-box">
+              <svg viewBox="0 0 110 112" aria-label="Right hand 6-pad tactile sensor">
+                <defs>
+                  <pattern id="gR" width="11" height="11" patternUnits="userSpaceOnUse"><circle cx="5.5" cy="5.5" r="1.1" fill="#27476e"/></pattern>
+                  <radialGradient id="glowR"><stop offset="0%" stop-color="#fef3c7"/><stop offset="48%" stop-color="#f59e0b" stop-opacity=".85"/><stop offset="100%" stop-color="#0f1c2e" stop-opacity="0"/></radialGradient>
+                </defs>
+                <rect x="2" y="2" width="106" height="108" rx="8" fill="url(#gR)"/>
+                <circle class="padR" cx="92" cy="28" r="13" fill="url(#glowR)" opacity="0.06"/>
+                <circle class="padR" cx="72" cy="18" r="14" fill="url(#glowR)" opacity="0.06"/>
+                <circle class="padR" cx="51" cy="16" r="14" fill="url(#glowR)" opacity="0.06"/>
+                <circle class="padR" cx="31" cy="23" r="14" fill="url(#glowR)" opacity="0.06"/>
+                <circle class="padR" cx="18" cy="54" r="15" fill="url(#glowR)" opacity="0.06"/>
+                <circle class="padR" cx="58" cy="74" r="28" fill="url(#glowR)" opacity="0.06"/>
+                <g fill="none" stroke="#60a5fa" stroke-opacity=".55" stroke-width="1">
+                  <circle cx="92" cy="28" r="6"/><circle cx="72" cy="18" r="6"/><circle cx="51" cy="16" r="6"/>
+                  <circle cx="31" cy="23" r="6"/><circle cx="18" cy="54" r="7"/><rect x="36" y="54" width="44" height="40" rx="14"/>
+                </g>
+              </svg>
+              <div class="gel-cap"><span>RIGHT</span><span id="rVal">0.00</span></div>
+            </div>
+          </div>
+
+          <div class="gate-row">
+            <div class="gate-head"><span>Touch Gate <em>g<sub>t</sub></em></span><span id="gateVal">0.00</span></div>
+            <div class="meter"><i id="gateBar"></i></div>
+          </div>
+          <div class="gate-row">
+            <div class="gate-head"><span>Shear Ratio <em>r</em><sub>shear</sub></span><span id="shearVal">0.00</span></div>
+            <div class="meter slip"><i id="shearBar"></i></div>
+          </div>
+        </div>
+
+        <div class="belief-card">
+          <div class="belief-row">
+            <strong>DexTacMimic <em>L</em><sub>2</sub></strong>
+            <div class="stage-pills" id="vtStages">
+              <span class="sp">S0</span><span class="sp">S1</span><span class="sp">S2</span><span class="sp">S3</span>
+            </div>
+          </div>
+          <div class="belief-row">
+            <span style="color:var(--sub)">DexTacMimic-V <em>L</em><sub>2</sub></span>
+            <div class="stage-pills" id="vStages">
+              <span class="sp">S0</span><span class="sp">S1</span><span class="sp">S2</span><span class="sp">S3</span>
+            </div>
+          </div>
+          <div class="acc-strip">
+            <div class="acc-box win">DexTacMimic Acc.<b id="vtAccStat">99.4%</b></div>
+            <div class="acc-box">Vision-Only Acc.<b id="vAccStat">29.8%</b></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="twm-main">
+        <div class="plot-wrap">
+          <div class="plot-label">
+            <div id="errPlotTitle">Cup-to-Drawer Error (cm &darr;)</div>
+            <span id="errReadout">Ours: 53.1 cm &middot; Ours-V: 53.1 cm &middot; BC-RNN: 53.1 cm</span>
+          </div>
+          <canvas id="errCanvas" width="840" height="190"></canvas>
+        </div>
+
+        <div class="plot-wrap">
+          <div class="plot-label">
+            <div>Normalized Tactile Force &amp; Shear</div>
+            <span id="forceReadout">Left: 0.00 &middot; Right: 0.00 &middot; Shear: 0.00</span>
+          </div>
+          <canvas id="tacCanvas" width="840" height="190"></canvas>
+        </div>
+
+        <div class="scrub-bar">
+          <input type="range" id="twmSlider" min="0" max="501" value="0" aria-label="Timestep scrubber">
+          <div class="jump-btns" id="jumpBtns"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="key">
+    <span><svg viewBox="0 0 26 10"><path d="M0 5h26" stroke="#2b7de9" stroke-width="3"/></svg>DexTacMimic</span>
+    <span><svg viewBox="0 0 26 10"><path d="M0 5h26" stroke="#e05a62" stroke-width="2.2"/></svg>DexTacMimic-V</span>
+    <span><svg viewBox="0 0 26 10"><path d="M0 5h26" stroke="#7c6cf0" stroke-width="2.2"/></svg>BC-RNN</span>
+    <span><svg viewBox="0 0 26 10"><path d="M0 5h26" stroke="#38bdf8" stroke-width="2.4"/></svg>Left Force</span>
+    <span><svg viewBox="0 0 26 10"><path d="M0 5h26" stroke="#f59e0b" stroke-width="2.4"/></svg>Right Force</span>
+    <span><svg viewBox="0 0 26 10"><path d="M0 5h26" stroke="#6366f1" stroke-width="2" stroke-dasharray="4 3"/></svg>Shear</span>
+  </div>
+</section>
+</div>
+
+<!-- ==================== BAND 3: ABSTRACT ==================== -->
+<div class="band">
+<section class="text" id="abstract">
+  <h2>Abstract</h2>
+  <p>Visuomotor imitation policies learn complex skills from demonstrations, yet inferring grasp stability from images and proprioception fails when fingers obscure the object. Because fingertip forces register slip before visible motion occurs, touch gives a dexterous hand time to recover before advancing to the wrong stage.</p>
+  <p>We present <strong>DexTacMimic</strong>, a visuotactile framework for long-horizon dexterous manipulation that uses touch to stabilize grasps and track task progress. At every step, a <strong>Visuotactile Action Policy</strong> refines wrist and finger commands from palm and fingertip normal and shear forces. To carry contact outcomes across stages, a <strong>Hierarchical Touch World Model</strong> learns how actions change touch, proprioception, and visual features, while its upper levels estimate grasp stability, task progress, and upcoming subgoals. Across six DexMimicGen tasks under nominal conditions, reduced friction, and visual occlusion, DexTacMimic reaches <strong>55.0%</strong> average success, surpassing recurrent behavioral cloning at 51.9%. Occlusion-augmented training lifts overall success to <strong>64.7%</strong>, exceeding the augmented baseline at 59.7%, while removing hierarchy drops occlusion success by <strong>18.0 percentage points</strong>. Integrated into an action-chunking transformer on six SAPIEN DexArena tasks with five-finger Sharpa hands, the same module achieves <strong>72.0%</strong> nominal success and <strong>69.2%</strong> overall across perturbations, outperforming the ACT baseline at 69.3% and 64.6% respectively, as well as the vision-only ablation at 61.2%.</p>
+</section>
+</div>
+
+<!-- ==================== BAND 4: METHOD ==================== -->
+<div class="band tint">
+<section class="text" id="method">
+  <h2>Method</h2>
+  <p>DexTacMimic separates <strong>hierarchical contact world modeling</strong> across levels <em>L</em><sub>1</sub>&ndash;<em>L</em><sub>3</sub> from <strong>closed-loop action execution</strong> in &pi;<sub>&theta;</sub> via bidirectional stop-gradient isolation, requiring only multi-view RGB, proprioception, distributed palm-and-finger touch, and camera visibility at inference. Step-level contact dynamics learned by the Touch World Model at <em>L</em><sub>1</sub> ascend continuously to phase and occlusion belief estimation at <em>L</em><sub>2</sub> and cross-phase subgoal prediction at <em>L</em><sub>3</sub>. Because the detached hierarchical context is decoder-agnostic, the same residual FiLM conditioning integrates cleanly into both recurrent behavioral cloning (BC-RNN) and Action Chunking Transformers (ACT).</p>
+</section>
+<figure class="wide-fig">
+  <img class="blend" src="assets/images/method.png" alt="Overview of DexTacMimic showing the Hierarchical Touch World Model across L1 to L3, the Visuotactile Action Policy with FiLM modulation, and the Visuotactile Data Buffer" width="2101" height="1049" loading="lazy">
+  <figcaption>
+    <strong>Overview of DexTacMimic.</strong>
+    Two gradient-isolated branches train jointly over a shared visuotactile data buffer: the sensor-space Hierarchical Touch World Model across <em>L</em><sub>1</sub>&ndash;<em>L</em><sub>3</sub> reading stop-gradient-isolated visual features, and the context-modulated Visuotactile Action Policy &pi;<sub>&theta;</sub>.
+  </figcaption>
+</figure>
+</div>
+
+<!-- ==================== BAND 5: RESULTS ==================== -->
+<div class="band">
+<section class="wide" id="results">
+  <h2>Results</h2>
+  <p style="margin-top:6px;color:var(--sub);max-width:820px">Closed-loop evaluation across twelve dexterous manipulation tasks spanning MuJoCo (DexMimicGen, BC-RNN) and SAPIEN (DexArena, ACT with five-finger Sharpa hands) under nominal execution, reduced friction, and visual occlusion.</p>
+
+  <div class="main-results">
+    <div class="tab-row" id="resTabs">
+      <button class="active" data-view="dexarena">DexArena (ACT &middot; SAPIEN)</button>
+      <button data-view="occ15">DexMimicGen (Occ.-Aug.)</button>
+      <button data-view="main">DexMimicGen (Zero-Shot)</button>
+    </div>
+    <div class="table-scroll" id="mainTableWrap"></div>
+  </div>
+
+  <div class="results-grid">
+    <div>
+      <table>
+        <caption>
+          Closed-loop process diagnostics under visual occlusion (%)
+          <small>Averaged over 300 held-out occluded episodes across six DexMimicGen tasks. Grounding <em>L</em><sub>1</sub> in touch prevents vision-only drift and strengthens <em>L</em><sub>2</sub> belief reconstruction.</small>
+        </caption>
+        <thead>
+          <tr><th>Training &amp; Method</th><th>Slip Rec.</th><th><em>L</em><sub>2</sub> Stage</th><th>Late <em>S</em><sub>3</sub></th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Standard &middot; BC-RNN</td><td>72.8</td><td>&mdash;</td><td>47.3</td></tr>
+          <tr><td>Standard &middot; DexTacMimic-V</td><td>67.9</td><td>65.1</td><td>45.7</td></tr>
+          <tr class="mean-row"><td>Standard &middot; <b>DexTacMimic</b></td><td><b>75.3</b></td><td><b>67.5</b></td><td><b>48.3</b></td></tr>
+          <tr><td>Occ.-Aug. &middot; BC-RNN</td><td>88.0</td><td>&mdash;</td><td>70.0</td></tr>
+          <tr><td>Occ.-Aug. &middot; DexTacMimic-V</td><td>87.8</td><td>75.3</td><td>68.7</td></tr>
+          <tr class="mean-row"><td>Occ.-Aug. &middot; <b>DexTacMimic</b></td><td><b>92.1</b></td><td><b>80.5</b></td><td><b>77.0</b></td></tr>
+        </tbody>
+      </table>
+
+      <table style="margin-top:30px">
+        <caption>
+          Architectural ablations under visual occlusion (%)
+          <small>LiftTray &amp; DrawerCleanup (<em>p</em><sub>occ</sub>=0.15, 50 episodes/cell). Removing hierarchy drops occlusion success by 18.0 pp.</small>
+        </caption>
+        <thead>
+          <tr><th>Variant</th><th>LiftTray</th><th>Drawer</th><th>Occ. Mean</th><th>Pert. Mean</th></tr>
+        </thead>
+        <tbody>
+          <tr class="mean-row"><td><b>Full DexTacMimic</b></td><td><b>60</b></td><td><b>84</b></td><td><b>72.0</b></td><td><b>74.5</b></td></tr>
+          <tr><td>w/o Context Gate</td><td>48</td><td>76</td><td>62.0</td><td>71.5</td></tr>
+          <tr><td>w/o <em>L</em><sub>1</sub> TWM</td><td>52</td><td>68</td><td>60.0</td><td>70.0</td></tr>
+          <tr><td>Flat BC-RNN + Touch</td><td>48</td><td>60</td><td>54.0</td><td>69.0</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div>
+      <div>
+        <div class="tab-row" id="intTabs" style="margin-bottom:10px">
+          <button class="active" data-int="dmg">Interventions &middot; DexMimicGen</button>
+          <button data-int="da">Interventions &middot; DexArena</button>
+        </div>
+        <div id="intTableWrap"></div>
+      </div>
+
+      <table style="margin-top:30px">
+        <caption>
+          Paired rollout comparison from identical initial states
+          <small>Final Euclidean goal error and <em>L</em><sub>2</sub> stage-tracking accuracy.</small>
+        </caption>
+        <thead>
+          <tr><th>Task &amp; Method</th><th>Error</th><th>Stage Acc.</th><th>Outcome</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Drawer &middot; Occlusion &middot; BC-RNN</td><td>52.6 cm</td><td>&mdash;</td><td>Fail</td></tr>
+          <tr><td>Drawer &middot; Occlusion &middot; Ours-V</td><td>43.4 cm</td><td>29.8%</td><td>Fail</td></tr>
+          <tr><td>Drawer &middot; Occlusion &middot; <b>Ours</b></td><td><b>10.7 cm</b></td><td><b>99.4%</b></td><td><b>Success</b></td></tr>
+          <tr><td>LiftTray &middot; Friction &middot; BC-RNN</td><td>27.2 cm</td><td>&mdash;</td><td>Fail</td></tr>
+          <tr><td>LiftTray &middot; Friction &middot; Ours-V</td><td>35.6 cm</td><td>46.0%</td><td>Fail</td></tr>
+          <tr><td>LiftTray &middot; Friction &middot; <b>Ours</b></td><td><b>6.1 cm</b></td><td><b>99.3%</b></td><td><b>Success</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h3 class="subhead">Qualitative Case Studies</h3>
+  <figure class="wide-fig" style="width:100%;margin-top:20px">
+    <img src="assets/images/case_studies.png" alt="Paired qualitative case studies across TwoArmCanSortRandom, TwoArmBoxCleanup, and TwoArmCoffee" width="1954" height="2242" loading="lazy">
+    <figcaption>
+      <strong>Paired qualitative case studies across three additional tasks</strong> covering <code>CanSortRandom</code>, <code>BoxCleanup</code>, and <code>Coffee</code>, aligning keyframes of BC-RNN, DexTacMimic-V, and DexTacMimic with L/R tactile maps, goal error, and normalized tactile forces.
+    </figcaption>
+  </figure>
+</section>
+</div>
+
+<!-- ==================== BAND 6: BIBTEX ==================== -->
+<div class="band tint" style="border-bottom:0">
+<section class="text" id="cite">
+  <div class="bib-head">
+    <h2>BibTeX</h2>
+    <button class="copy-btn" id="copyBib">Copy BibTeX</button>
+  </div>
+<pre id="bibText">@misc{hu2026dextacmimic,
+  title         = {DexTacMimic: Toward Long-Horizon Dexterous Manipulation
+                   via Touch World Modeling},
+  author        = {Yibiao Hu and Haoyu Zhao and Xudong Wang and Weiguang Zhao
+                   and Xun Xu and Ziyi Ye and Hong Han and Zuxuan Wu
+                   and Shuicheng Yan},
+  year          = {2026},
+  eprint        = {2612.43260},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.RO},
+  url           = {https://arxiv.org/abs/2612.43260}
+}</pre>
+</section>
+</div>
+
+</main>
+<footer>
+  <div class="text"><sup>&#8225;</sup>Project Lead. &nbsp; <sup>&dagger;</sup>Corresponding author.</div>
+</footer>
+
+<script src="assets/data/telemetry_traces.js"></script>
+<script>
+window.addEventListener('load', () => {
+  const film = document.getElementById('teaserFilm');
+  if (film) film.classList.add('play');
+});
+
+const ROLLOUTS = {
+  cansort: {
+    title: 'CanSortRandom — Mid-Air Bimanual Handover',
+    cond: 'Visual Occlusion',
+    outcome: 'DexTacMimic: Success',
+    compare: 'assets/videos/cansort_compare.mp4',
+    focus: 'assets/videos/cansort_vt.mp4',
+    caption: '<strong>Highlight:</strong> Completes a mid-air right-to-left five-finger handover during visual occlusion and sorts the can into the target bin, while both vision-only baselines miss.'
+  },
+  coffee: {
+    title: 'Coffee — Fingertip Pod Insertion & Lid Closure',
+    cond: 'Visual Occlusion',
+    outcome: 'DexTacMimic: Success',
+    compare: 'assets/videos/coffee_compare.mp4',
+    focus: 'assets/videos/coffee_vt.mp4',
+    caption: '<strong>Highlight:</strong> Fingertip normal and shear feedback guide pod insertion across visual occlusion before triggering sequential right-hand lid closure.'
+  },
+  pouring: {
+    title: 'Pouring — Cup Lifting & Bimanual Pouring',
+    cond: 'Visual Occlusion',
+    outcome: 'DexTacMimic: Success',
+    compare: 'assets/videos/pouring_compare.mp4',
+    focus: 'assets/videos/pouring_vt.mp4',
+    caption: '<strong>Highlight:</strong> Continuous grasp contact feedback keeps the cup stable across repeated visual freezes so pouring completes cleanly.'
+  },
+  lifttray: {
+    title: 'LiftTray — Dual-Block Placement & Symmetric Lift',
+    cond: 'Nominal',
+    outcome: 'DexTacMimic: Success',
+    compare: 'assets/videos/lifttray_compare.mp4',
+    focus: 'assets/videos/lifttray_vt.mp4',
+    caption: '<strong>Highlight:</strong> Context-gated 12-pad touch confirms both blocks are secured before advancing to synchronized bilateral handle lifting.'
+  },
+  drawer: {
+    title: 'DrawerCleanup — Drawer Opening, Mug Insertion & Closure',
+    cond: 'Visual Occlusion',
+    outcome: 'DexTacMimic: Success',
+    compare: 'assets/videos/drawer_blackout.mp4',
+    focus: 'assets/videos/drawer_slip.mp4',
+    compareLabel: 'Visual Occlusion',
+    focusLabel: 'Friction Shift',
+    caption: '<strong>Highlight:</strong> Sustained palm-and-finger contact maintains stable mug transport across visual occlusion and friction shift, keeping phase beliefs aligned.'
+  },
+  box: {
+    title: 'BoxCleanup — Symmetric Bimanual Lid Seating',
+    cond: 'Visual Occlusion',
+    outcome: 'DexTacMimic: Success',
+    compare: 'assets/videos/box_blackout.mp4',
+    focus: 'assets/videos/box_blackout.mp4',
+    compareLabel: 'Visual Occlusion',
+    focusLabel: 'Visual Occlusion',
+    caption: '<strong>Highlight:</strong> Balanced bilateral clamping forces across both lid edges prevent rotational skew and seat the lid cleanly under occlusion.'
+  }
+};
+
+let curTask = 'cansort', curMode = 'compare', curRate = 1.0;
+const vidEl = document.getElementById('rolloutVideo');
+const modeCompareBtn = document.getElementById('modeCompare');
+const modeFocusBtn = document.getElementById('modeFocus');
+
+function loadRollout() {
+  const cfg = ROLLOUTS[curTask];
+  document.getElementById('vidTitle').textContent = cfg.title;
+  document.getElementById('vidCond').textContent = cfg.cond;
+  document.getElementById('vidOutcome').textContent = cfg.outcome;
+  document.getElementById('vidCaption').innerHTML = cfg.caption;
+  modeCompareBtn.textContent = cfg.compareLabel || '3-Way Comparison';
+  modeFocusBtn.textContent = cfg.focusLabel || 'DexTacMimic + Touch';
+  const src = curMode === 'compare' ? cfg.compare : cfg.focus;
+  if (!vidEl.currentSrc.endsWith(src)) { vidEl.src = src; vidEl.load(); }
+  vidEl.playbackRate = curRate;
+  vidEl.play().catch(() => {});
+}
+
+document.querySelectorAll('#taskBtns button').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('#taskBtns button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    curTask = btn.dataset.task;
+    curMode = 'compare';
+    modeCompareBtn.classList.add('on');
+    modeFocusBtn.classList.remove('on');
+    loadRollout();
+  };
+});
+modeCompareBtn.onclick = () => { curMode = 'compare'; modeCompareBtn.classList.add('on'); modeFocusBtn.classList.remove('on'); loadRollout(); };
+modeFocusBtn.onclick = () => { curMode = 'focus'; modeFocusBtn.classList.add('on'); modeCompareBtn.classList.remove('on'); loadRollout(); };
+document.querySelectorAll('[data-rate]').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('[data-rate]').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    curRate = parseFloat(btn.dataset.rate);
+    vidEl.playbackRate = curRate;
+  };
+});
+document.getElementById('vidReplay').onclick = () => { vidEl.currentTime = 0; vidEl.play().catch(() => {}); };
+
+// Band 2: Interactive Touch World Model Telemetry
+const TRACES = window.DEXTACMIMIC_TRACES || {};
+let traceKey = 'drawer', curT = 0, playing = true, lastFrame = 0;
+
+const errCanvas = document.getElementById('errCanvas');
+const tacCanvas = document.getElementById('tacCanvas');
+const slider = document.getElementById('twmSlider');
+const playBtn = document.getElementById('twmPlay');
+
+function setupJumpButtons() {
+  const wrap = document.getElementById('jumpBtns');
+  const jumps = traceKey === 'drawer'
+    ? [['Start', 0], ['Occlusion 1', 70], ['Occlusion 2', 160], ['Occlusion 3', 250], ['Success', 501]]
+    : [['Start', 0], ['1st Block', 120], ['2nd Block', 290], ['Friction Lift', 450], ['Success', 560]];
+  wrap.innerHTML = '';
+  jumps.forEach(([lbl, t]) => {
+    const b = document.createElement('button');
+    b.textContent = lbl;
+    b.onclick = () => { curT = Math.min(t, TRACES[traceKey].T - 1); renderTelemetry(); };
+    wrap.appendChild(b);
+  });
+}
+
+function updateGelPads(cls, val) {
+  const weights = [0.76, 0.90, 0.96, 0.88, 0.94, 1.0];
+  document.querySelectorAll(cls).forEach((p, i) => {
+    p.setAttribute('opacity', (0.05 + 0.93 * Math.min(1, val * weights[i])).toFixed(2));
+  });
+}
+
+function updateStages(containerId, pred, gt) {
+  document.querySelectorAll('#' + containerId + ' .sp').forEach((s, idx) => {
+    s.className = 'sp';
+    if (idx === gt) s.classList.add('gt');
+    if (idx === pred) s.classList.add(pred === gt ? 'ok' : 'bad');
+  });
+}
+
+function drawPlot(canvas, seriesList, yMax, occluded, playheadT, totalT, goalVal) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const rect = canvas.getBoundingClientRect();
+  const W = Math.max(300, Math.round(rect.width));
+  const H = Math.max(130, Math.round(rect.height));
+  if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
+    canvas.width = W * dpr; canvas.height = H * dpr;
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, W, H);
+
+  const pad = { l: 38, r: 14, t: 14, b: 22 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  const xOf = i => pad.l + (i / Math.max(1, totalT - 1)) * pw;
+  const yOf = v => pad.t + (1 - Math.min(Math.max(v, 0), yMax) / yMax) * ph;
+
+  if (occluded) {
+    ctx.fillStyle = 'rgba(43, 125, 233, 0.08)';
+    let inBlk = false, start = 0;
+    for (let i = 0; i <= totalT; i++) {
+      const occ = i < totalT ? occluded[i] > 0 : false;
+      if (occ && !inBlk) { inBlk = true; start = i; }
+      else if (!occ && inBlk) {
+        inBlk = false;
+        const x0 = xOf(start), x1 = xOf(i - 1);
+        ctx.fillRect(x0, pad.t, x1 - x0, ph);
+        ctx.fillStyle = 'rgba(27, 95, 192, 0.62)';
+        ctx.font = '600 10px -apple-system, sans-serif';
+        ctx.fillText('OCCLUSION', x0 + 4, pad.t + 12);
+        ctx.fillStyle = 'rgba(43, 125, 233, 0.08)';
+      }
+    }
+  }
+
+  ctx.strokeStyle = '#e5eefb'; ctx.lineWidth = 1;
+  ctx.fillStyle = '#556b85'; ctx.font = '11px Menlo, monospace';
+  for (let k = 0; k <= 2; k++) {
+    const val = (yMax * k) / 2, py = yOf(val);
+    ctx.beginPath(); ctx.moveTo(pad.l, py); ctx.lineTo(W - pad.r, py); ctx.stroke();
+    ctx.fillText(yMax > 2 ? val.toFixed(0) : val.toFixed(1), 6, py + 4);
+  }
+
+  if (goalVal != null) {
+    const gy = yOf(goalVal);
+    ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(W - pad.r, gy); ctx.stroke();
+    ctx.restore();
+  }
+
+  seriesList.forEach(({ data, color, width, dash, fill }) => {
+    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width || 2;
+    if (dash) ctx.setLineDash(dash);
+    ctx.beginPath();
+    for (let i = 0; i < data.length; i++) {
+      const px = xOf(i), py = yOf(data[i]);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    if (fill) {
+      ctx.lineTo(xOf(data.length - 1), yOf(0)); ctx.lineTo(xOf(0), yOf(0)); ctx.closePath();
+      ctx.fillStyle = fill; ctx.fill();
+    }
+    ctx.restore();
+  });
+
+  const cx = xOf(playheadT);
+  ctx.strokeStyle = '#2b7de9'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(cx, pad.t); ctx.lineTo(cx, pad.t + ph); ctx.stroke();
+  seriesList.forEach(({ data, color }) => {
+    const v = data[Math.min(playheadT, data.length - 1)];
+    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(cx, yOf(v), 3.6, 0, Math.PI * 2); ctx.fill();
+  });
+
+  ctx.fillStyle = '#556b85'; ctx.font = '10.5px Menlo, monospace';
+  ctx.fillText('t=0', pad.l, H - 5);
+  ctx.fillText('t=' + (totalT - 1), W - pad.r - 38, H - 5);
+  ctx.restore();
+}
+
+function renderTelemetry() {
+  const tr = TRACES[traceKey];
+  if (!tr) return;
+  const t = Math.min(Math.max(0, Math.round(curT)), tr.T - 1);
+  slider.max = tr.T - 1; slider.value = t;
+
+  const occ = tr.occluded[t] > 0;
+  const badge = document.getElementById('camBadge');
+  badge.className = 'cam-badge ' + (occ ? 'occ' : 'live');
+  badge.innerHTML = '<span class="cam-dot"></span>' + (occ ? 'VISUAL OCCLUSION' : 'CAMERA LIVE');
+  document.getElementById('stepReadout').textContent = `t = ${t} / ${tr.T - 1}`;
+
+  const ln = tr.vt.l_norm[t], rn = tr.vt.r_norm[t], sh = tr.vt.shear[t], gt = tr.vt.touch_gate[t];
+  updateGelPads('.padL', ln); updateGelPads('.padR', rn);
+  document.getElementById('lVal').textContent = ln.toFixed(2);
+  document.getElementById('rVal').textContent = rn.toFixed(2);
+  document.getElementById('gateVal').textContent = gt.toFixed(2);
+  document.getElementById('gateBar').style.width = (Math.min(1, gt) * 100).toFixed(1) + '%';
+  document.getElementById('shearVal').textContent = sh.toFixed(2);
+  document.getElementById('shearBar').style.width = (Math.min(1, sh) * 100).toFixed(1) + '%';
+
+  const match = tr.vt.pred_stage[t] === tr.vt.true_stage[t];
+  document.getElementById('l1Live').textContent = `Gate ${gt.toFixed(2)} · Shear ${sh.toFixed(2)}`;
+  document.getElementById('l2Live').textContent = `Stage S${tr.vt.pred_stage[t]} (${match ? 'Aligned' : 'Drift'})`;
+  document.getElementById('l3Live').textContent = `Error ${tr.vt.err_cm[t].toFixed(1)} cm`;
+
+  updateStages('vtStages', tr.vt.pred_stage[t], tr.vt.true_stage[t]);
+  updateStages('vStages', tr.v.pred_stage[t], tr.v.true_stage[t]);
+  document.getElementById('vtAccStat').textContent = tr.vt.full_stage_acc.toFixed(1) + '%';
+  document.getElementById('vAccStat').textContent = tr.v.full_stage_acc.toFixed(1) + '%';
+
+  document.getElementById('errPlotTitle').textContent = tr.metric_label + ' ↓';
+  document.getElementById('errReadout').textContent =
+    `Ours: ${tr.vt.err_cm[t].toFixed(1)} cm · Ours-V: ${tr.v.err_cm[t].toFixed(1)} cm · BC-RNN: ${tr.bc.err_cm[t].toFixed(1)} cm`;
+  document.getElementById('forceReadout').textContent =
+    `Left: ${ln.toFixed(2)} · Right: ${rn.toFixed(2)} · Shear: ${sh.toFixed(2)}`;
+
+  drawPlot(errCanvas, [
+    { data: tr.bc.err_cm, color: '#7c6cf0', width: 2.0 },
+    { data: tr.v.err_cm,  color: '#e05a62', width: 2.0 },
+    { data: tr.vt.err_cm, color: '#2b7de9', width: 2.8 }
+  ], traceKey === 'drawer' ? 60 : 50, tr.occluded, t, tr.T, tr.goal_cm);
+
+  drawPlot(tacCanvas, [
+    { data: tr.vt.l_norm, color: '#38bdf8', width: 2.3, fill: 'rgba(56,189,248,0.14)' },
+    { data: tr.vt.r_norm, color: '#f59e0b', width: 2.2, fill: 'rgba(245,158,11,0.12)' },
+    { data: tr.vt.shear,  color: '#6366f1', width: 1.8, dash: [4, 3] }
+  ], 1.05, tr.occluded, t, tr.T, null);
+}
+
+function attachScrub(canvas) {
+  let dragging = false;
+  const setFromEvt = e => {
+    const tr = TRACES[traceKey]; if (!tr) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left - 38) / Math.max(1, rect.width - 52);
+    curT = Math.round(Math.min(1, Math.max(0, x)) * (tr.T - 1));
+    renderTelemetry();
+  };
+  canvas.addEventListener('pointerdown', e => { dragging = true; playing = false; playBtn.textContent = 'Play'; setFromEvt(e); });
+  window.addEventListener('pointermove', e => { if (dragging) setFromEvt(e); });
+  window.addEventListener('pointerup', () => { dragging = false; });
+}
+attachScrub(errCanvas); attachScrub(tacCanvas);
+
+slider.addEventListener('input', () => { playing = false; playBtn.textContent = 'Play'; curT = parseInt(slider.value, 10); renderTelemetry(); });
+playBtn.onclick = () => { playing = !playing; playBtn.textContent = playing ? 'Pause' : 'Play'; };
+document.getElementById('twmReset').onclick = () => { curT = 0; playing = true; playBtn.textContent = 'Pause'; renderTelemetry(); };
+document.querySelectorAll('#twmBtns button[data-trace]').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('#twmBtns button[data-trace]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    traceKey = btn.dataset.trace; curT = 0; setupJumpButtons(); renderTelemetry();
+  };
+});
+
+function tick(ts) {
+  if (playing && TRACES[traceKey] && ts - lastFrame > 36) {
+    lastFrame = ts; curT = (curT + 1) % TRACES[traceKey].T; renderTelemetry();
+  }
+  requestAnimationFrame(tick);
+}
+setupJumpButtons(); renderTelemetry();
+window.addEventListener('resize', renderTelemetry);
+requestAnimationFrame(tick);
+
+// Band 5: Tables synced 1-to-1 with Tables 1, 2, 4, 6 & 7 of the Dec 30 paper
+const TABLES = {
+  dexarena: {
+    caption: 'Cross-simulator evaluation on DexArena with Sharpa hands (%)',
+    sub: 'Reported† lists published nominal scores (PPO / DP / RLPD / ACT). Matched columns report ACT / DexTacMimic-ACT-V / DexTacMimic-ACT over 50 matched episodes per condition.',
+    headers: ['Task', 'Reported†', 'Nominal', 'Friction', 'Occlusion', 'Overall'],
+    rows: [
+      ['OpenDrawer',   '98 / 98 / 100 / 98',  '<b>98</b> / 90 / <b>98</b>',   '<b>98</b> / 94 / <b>98</b>',   '<b>98</b> / 92 / <b>98</b>',   '<b>98.0</b> / 92.0 / <b>98.0</b>'],
+      ['OpenLunchBox', '74 / 96 / 100 / 100', '<b>100</b> / <b>100</b> / 98', '<b>100</b> / <b>100</b> / 98', '<b>100</b> / <b>100</b> / 96', '<b>100.0</b> / <b>100.0</b> / 97.3'],
+      ['TurnNut',      '76 / 100 / 100 / 96', '96 / 98 / <b>100</b>',         '94 / <b>98</b> / <b>98</b>',   '92 / <b>100</b> / 94',         '94.0 / <b>98.7</b> / 97.3'],
+      ['OpenPackage',  '2 / 2 / 92 / 44',     '30 / 34 / <b>48</b>',          '30 / 34 / <b>44</b>',          '16 / <b>36</b> / 34',          '25.3 / 34.7 / <b>42.0</b>'],
+      ['UnscrewCap',   '0 / 50 / 2 / 62',     '60 / 42 / <b>70</b>',          '68 / 30 / <b>74</b>',          '<b>60</b> / 34 / 54',          '62.7 / 35.3 / <b>66.0</b>'],
+      ['InsertPlug',   '0 / 12 / 0 / 16',     '6 / 4 / <b>18</b>',            '<b>14</b> / 12 / 12',          '2 / 4 / <b>14</b>',            '7.3 / 6.7 / <b>14.7</b>']
+    ],
+    mean: ['6-Task Mean', '41.7 / 59.7 / 65.7 / 69.3', '65.0 / 61.3 / <b>72.0</b>', '67.3 / 61.3 / <b>70.7</b>', '61.3 / 61.0 / <b>65.0</b>', '64.6 / 61.2 / <b>69.2</b>']
+  },
+  occ15: {
+    caption: 'Occlusion-augmented training across six DexMimicGen tasks (%)',
+    sub: 'Ordered as BC-RNN / DexTacMimic-V / DexTacMimic (p_occ = 0.15). Activating L2 visual belief reconstruction lifts occlusion success to 51.0% and overall success to 64.7%.',
+    headers: ['Task', 'Nominal', 'Friction', 'Occlusion', 'Perturbed', 'Overall'],
+    rows: [
+      ['LiftTray',      '78 / <b>80</b> / 62',   '80 / <b>90</b> / 80',   '42 / 48 / <b>60</b>', '61 / 69 / <b>70</b>', '66.7 / <b>72.7</b> / 67.3'],
+      ['BoxCleanup',    '62 / <b>76</b> / 74',   '60 / 72 / <b>74</b>',   '24 / <b>40</b> / 14', '42 / <b>56</b> / 44', '48.7 / <b>62.7</b> / 54.0'],
+      ['DrawerCleanup', '92 / <b>98</b> / 92',   '70 / <b>82</b> / 74',   '80 / 70 / <b>84</b>', '75 / 76 / <b>79</b>', '80.7 / <b>83.3</b> / <b>83.3</b>'],
+      ['CanSortRandom', '92 / 80 / <b>100</b>',  '92 / 84 / <b>100</b>',  '78 / 76 / <b>86</b>', '85 / 80 / <b>93</b>', '87.3 / 80.0 / <b>95.3</b>'],
+      ['Pouring',       '32 / <b>54</b> / <b>54</b>', '58 / <b>64</b> / 60', '12 / 40 / <b>52</b>', '35 / 52 / <b>56</b>', '34.0 / 52.7 / <b>55.3</b>'],
+      ['Coffee',        '<b>36</b> / 34 / 34',   '<b>60</b> / 54 / 54',   '<b>26</b> / 16 / 10', '<b>43</b> / 35 / 32', '<b>40.7</b> / 34.7 / 32.7']
+    ],
+    mean: ['Mean', '65.3 / <b>70.3</b> / 69.3', '70.0 / <b>74.3</b> / 73.7', '43.7 / 48.3 / <b>51.0</b>', '56.8 / 61.3 / <b>62.3</b>', '59.7 / 64.3 / <b>64.7</b>']
+  },
+  main: {
+    caption: 'Zero-shot perturbation evaluation across six DexMimicGen tasks (%)',
+    sub: 'Ordered as BC-RNN / DexTacMimic-V / DexTacMimic. Trained under nominal vision and friction; Perturbed averages Friction Shift and Visual Occlusion.',
+    headers: ['Task', 'Nominal', 'Friction', 'Occlusion', 'Perturbed', 'Overall'],
+    rows: [
+      ['LiftTray',      '74 / 80 / <b>82</b>', '52 / 74 / <b>90</b>', '12 / 12 / <b>16</b>', '32 / 43 / <b>53</b>', '46.0 / 55.3 / <b>62.7</b>'],
+      ['BoxCleanup',    '72 / 64 / <b>74</b>', '52 / 52 / <b>58</b>', '10 / <b>12</b> / 10', '31 / 32 / <b>34</b>', '44.7 / 42.7 / <b>47.3</b>'],
+      ['DrawerCleanup', '84 / <b>96</b> / 86', '64 / <b>70</b> / 58', '12 / 10 / <b>18</b>', '38 / <b>40</b> / 38', '53.3 / <b>58.7</b> / 54.0'],
+      ['CanSortRandom', '<b>100</b> / 88 / 90','<b>98</b> / 90 / 94', '<b>64</b> / 50 / 58', '<b>81</b> / 70 / 76', '<b>87.3</b> / 76.0 / 80.7'],
+      ['Pouring',       '54 / <b>66</b> / 62', '68 / <b>76</b> / 70', '22 / 26 / <b>28</b>', '45 / <b>51</b> / 49', '48.0 / <b>56.0</b> / 53.3'],
+      ['Coffee',        '<b>42</b> / <b>42</b> / 40', '46 / <b>52</b> / 36', '8 / 6 / <b>20</b>', '27 / <b>29</b> / 28', '32.0 / <b>33.3</b> / 32.0']
+    ],
+    mean: ['Mean', '71.0 / <b>72.7</b> / 72.3', '63.3 / <b>69.0</b> / 67.7', '21.3 / 19.3 / <b>25.0</b>', '42.3 / 44.2 / <b>46.3</b>', '51.9 / 53.7 / <b>55.0</b>']
+  }
+};
+
+function renderMainTable(key) {
+  const t = TABLES[key];
+  let html = `<table><caption>${t.caption}<small>${t.sub}</small></caption>`;
+  html += `<thead><tr>${t.headers.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>`;
+  t.rows.forEach(r => { html += `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`; });
+  html += `<tr class="mean-row">${t.mean.map(c => `<td>${c}</td>`).join('')}</tr></tbody></table>`;
+  document.getElementById('mainTableWrap').innerHTML = html;
+}
+renderMainTable('dexarena');
+document.querySelectorAll('#resTabs button').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('#resTabs button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderMainTable(btn.dataset.view);
+  };
+});
+
+const INTERVENTIONS = {
+  dmg: {
+    caption: 'Inference-time tactile interventions on DexMimicGen (%)',
+    sub: 'Six-task mean over 50 matched episodes per condition. Zeroing or permuting finger pads lowers success across every regime.',
+    headers: ['Regime', 'Live', 'Zero', 'Perm.'],
+    rows: [
+      ['Nominal',          '<b>72.3</b>', '70.0', '69.3'],
+      ['Friction Shift',   '<b>67.7</b>', '63.3', '65.7'],
+      ['Visual Occlusion', '<b>25.0</b>', '24.0', '19.0']
+    ],
+    mean: ['Overall Mean', '<b>55.0</b>', '52.4', '51.3']
+  },
+  da: {
+    caption: 'Inference-time tactile interventions on DexArena (%)',
+    sub: 'Same DexTacMimic-ACT checkpoint over 50 matched episodes per condition. Zeroing touch drops Friction Shift on UnscrewCap by 14 pp and Nominal on OpenPackage by 10 pp.',
+    headers: ['Task & Setting', 'Live Touch', 'Zero Touch'],
+    rows: [
+      ['UnscrewCap &middot; Nominal',        '<b>70</b>', '70'],
+      ['UnscrewCap &middot; Friction Shift', '<b>74</b>', '60'],
+      ['OpenPackage &middot; Nominal',       '<b>48</b>', '38'],
+      ['OpenPackage &middot; Friction Shift','<b>44</b>', '36']
+    ],
+    mean: null
+  }
+};
+
+function renderIntTable(key) {
+  const t = INTERVENTIONS[key];
+  let html = `<table><caption>${t.caption}<small>${t.sub}</small></caption>`;
+  html += `<thead><tr>${t.headers.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>`;
+  t.rows.forEach(r => { html += `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`; });
+  if (t.mean) html += `<tr class="mean-row">${t.mean.map(c => `<td>${c}</td>`).join('')}</tr>`;
+  html += `</tbody></table>`;
+  document.getElementById('intTableWrap').innerHTML = html;
+}
+renderIntTable('dmg');
+document.querySelectorAll('#intTabs button').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('#intTabs button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderIntTable(btn.dataset.int);
+  };
+});
+
+document.getElementById('copyBib').onclick = async () => {
+  const txt = document.getElementById('bibText').textContent;
+  const btn = document.getElementById('copyBib');
+  try {
+    await navigator.clipboard.writeText(txt);
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = 'Copy BibTeX'; }, 1800);
+  } catch { btn.textContent = 'Select & Copy'; }
+};
+</script>
+</body>
+</html>
